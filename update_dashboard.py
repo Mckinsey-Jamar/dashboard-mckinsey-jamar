@@ -30,7 +30,7 @@ def main():
     SUMMARY_OVERRIDE = {}
     # Iniciativas que Mela quiere ver aunque la API de Jira no las devuelva (MO-45 da 404 por API).
     # Se mantienen con los datos que ya estan en DATA (no se sincronizan) y no se les borra el frente.
-    STATIC_VISIBLE = {"MO-45"}
+    STATIC_VISIBLE = set()
     # SW_TO_MO: mapeo definitivo + detectado dinámicamente
     SW_TO_MO = {
         # S&OP
@@ -63,7 +63,7 @@ def main():
     # Iniciativas excluidas del dashboard: frente/subfrente en blanco en Jira PD
     # El índice JQL puede estar desactualizado — actualizar si cambia en Jira
     EXCLUDED_MO = {
-        "MO-98",  # 4B Mejora en la experiencia del CNP: ya no aplica (decision de Mela)
+        "MO-45",  # 4B duplicada (Evolucion modelo operativo CNP): no existe en Jira; vigente = MO-98
         "MO-24",  # 4A sin frente/subfrente en Jira PD
     "MO-60",  # 1AP sin frente/subfrente en Jira
         "MO-61",  # 1EP sin frente en Jira
@@ -274,7 +274,7 @@ def main():
         # Inferir frente si está vacío pero el subfrente lo indica
         if not frente and subfrente in ('S&OP','Inventarios','Almacenamiento','Transporte','Post-venta','Compras'):
             frente='Operaciones'
-        elif not frente and subfrente in ('FOE','E2E proceso de Credito','Curva de Valor de Credito','Modelo de Riesgos'):
+        elif not frente and subfrente in ('FOE','E2E proceso de Credito','Curva de Valor de Credito','Modelo de Riesgos','Cartera y Cobranza'):
             frente='Crédito'
         if not frente or not subfrente:
             continue  # excluir del dashboard completamente
