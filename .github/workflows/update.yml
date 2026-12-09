@@ -32,7 +32,9 @@ jobs:
           JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
           JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
           GH_PAT:     ${{ github.token }}
-        run: python update_dashboard.py
+        run: |
+          set -o pipefail
+          python -u update_dashboard.py 2>&1 | tee salida.log || { rc=$?; tail -n 25 salida.log | sed 's/^/::warning::/' ; exit $rc; }
 
       - name: Publicar en GitHub Pages
         env:
