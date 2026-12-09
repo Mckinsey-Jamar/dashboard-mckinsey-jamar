@@ -362,12 +362,12 @@ def main():
     
     # Query A: no-done CON fecha
     nd_fecha=jira_all(
-        "project in ("+ALL_SW_DYN+") AND due >= '2020-01-01' AND statusCategory != Done "
+        "project in ("+ALL_SW_DYN+") AND due >= '2020-01-01' AND statusCategory != Done AND resolution = Unresolved "
         "ORDER BY project ASC",["summary","status","duedate","assignee","project"],100,8)
     
     # Query B: no-done SIN fecha
     nd_nodate=jira_all(
-        "project in ("+ALL_SW_DYN+") AND due is EMPTY AND statusCategory != Done "
+        "project in ("+ALL_SW_DYN+") AND due is EMPTY AND statusCategory != Done AND resolution = Unresolved "
         "ORDER BY project ASC",["status","project"],100,5)
     
     tot_A,prog_A=count_by_proj(nd_fecha)
@@ -397,7 +397,7 @@ def main():
     
     # Tardías
     late_issues=jira_all(   # paginado: antes jira_post cortaba en 100 y se perdian atrasadas
-        "project in ("+ALL_SW_DYN+") AND due < '"+TODAY+"' AND statusCategory != Done AND status not in ('Bloqueada','Bloqueado','Blocked') "
+        "project in ("+ALL_SW_DYN+") AND due < '"+TODAY+"' AND statusCategory != Done AND resolution = Unresolved AND status not in ('Bloqueada','Bloqueado','Blocked') "
         "ORDER BY project ASC, due ASC",
         ["summary","status","duedate","assignee","project","parent"],100,10)
     late_by_mo=defaultdict(list)
@@ -460,7 +460,7 @@ def main():
     # Esta semana
     week_issues=jira_all(
         "project in ("+ALL_SW_DYN+") AND due >= '"+TODAY+"' AND due <= '"+WEEK_END+"' "
-        "AND statusCategory != Done ORDER BY project ASC, due ASC",
+        "AND statusCategory != Done AND resolution = Unresolved ORDER BY project ASC, due ASC",
         ["summary","status","duedate","assignee","project","parent"],100,3)
     week_by_mo=defaultdict(list)
     for i in week_issues:
@@ -488,7 +488,7 @@ def main():
     # Paso A: obtener TODAS las tareas no-done con sus campos reales del API
     print('Sin fecha + Sin responsable...')
     all_nondone=jira_all(
-        "project in ("+ALL_SW_DYN+") AND statusCategory != Done AND status not in ('Bloqueada','Bloqueado','Blocked') ORDER BY project ASC",
+        "project in ("+ALL_SW_DYN+") AND statusCategory != Done AND resolution = Unresolved AND status not in ('Bloqueada','Bloqueado','Blocked') ORDER BY project ASC",
         ["summary","status","duedate","assignee","project","parent"],100,50)
     _nd_total=len(all_nondone)
 
@@ -566,14 +566,14 @@ def main():
     # Paso B: obtener conjunto de tareas con fecha CONFIRMADA por JQL
     # (cubre tareas pasadas y futuras confirmadas por el índice JQL)
     future_dated=jira_all(
-        "project in ("+ALL_SW_DYN+") AND due > '"+TODAY+"' AND statusCategory != Done ORDER BY project ASC",
+        "project in ("+ALL_SW_DYN+") AND due > '"+TODAY+"' AND statusCategory != Done AND resolution = Unresolved ORDER BY project ASC",
         ["project"],100,15)
     # Combinar late, week y future para el set de claves CON fecha confirmada
 
     # Query de tareas con assignee CONFIRMADO (resuelve índice JQL desactualizado)
     # Similar a confirmed_dated_keys para fechas
     confirmed_assigned=jira_all(
-        "project in ("+ALL_SW_DYN+") AND assignee is not EMPTY AND statusCategory != Done ORDER BY project ASC",
+        "project in ("+ALL_SW_DYN+") AND assignee is not EMPTY AND statusCategory != Done AND resolution = Unresolved ORDER BY project ASC",
         ["project"],100,30)
     confirmed_assigned_keys=set(i2['key'] for i2 in confirmed_assigned)
     print('  Tareas con assignee confirmado: '+str(len(confirmed_assigned_keys)))
