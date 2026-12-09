@@ -110,6 +110,17 @@ def main():
     def norm_sf(v): return SF_NORMALIZE.get(v, v)
     def norm_fr(v): return v  # frente generalmente viene bien
 
+    def num(v, ctx=""):
+        """Convierte valores de campos numericos de Jira a int sin romper la sincronizacion
+        (un campo puede traer texto/JSON, p.ej. un rango de fechas, si alguien lo edita mal)."""
+        if v is None or v == "": return 0
+        if isinstance(v,(int,float)): return int(v)
+        try: return int(float(str(v).replace(",","").strip()))
+        except Exception:
+            print("  AVISO: valor no numerico ignorado"+((" en "+ctx) if ctx else "")+": "+str(v)[:60])
+            return 0
+
+
     
     # ── Helpers Jira ───────────────────────────────────────────────────────────────
     def jira_auth():
@@ -316,8 +327,8 @@ def main():
     
         jira_data[key] = {
             "frente":frente,"subfrente":subfrente,"summary":clean(SUMMARY_OVERRIDE.get(key,summary)),
-            "rec": int(f.get("customfield_11094") or 0),  # KPI impacto en USD (customfield_11094) — NO convertir a COP
-            "ot":  int(f.get("customfield_11091") or 0) if frente != "Crédito" else 0,  # OT solo para Operaciones
+            "rec": num(f.get("customfield_11094"), key+" 11094"),  # KPI impacto en USD (customfield_11094) — NO convertir a COP
+            "ot":  num(f.get("customfield_11091"), key+" 11091") if frente != "Crédito" else 0,  # OT solo para Operaciones
             "ct": 0,
             "status":st,"owner":clean(owner),"pais":pais,"sw":sw,"cat":clean(cat)
         }
@@ -337,8 +348,8 @@ def main():
     for mk_rec in list(jira_data.keys()):
         real_fields=jira_get(mk_rec, ['customfield_11094','customfield_11091'])
         if real_fields:
-            r_rec=int(real_fields.get('customfield_11094') or 0)
-            r_ot =int(real_fields.get('customfield_11091') or 0)
+            r_rec=num(real_fields.get('customfield_11094'), mk_rec+' 11094')
+            r_ot =num(real_fields.get('customfield_11091'), mk_rec+' 11091')
             if jira_data[mk_rec].get('frente')=='Crédito': r_ot=0
             jira_data[mk_rec]['rec']=r_rec
             jira_data[mk_rec]['ot']=r_ot
@@ -351,7 +362,7 @@ def main():
         ["customfield_11566"], 100)
     ct_map_jira={}
     for ci in ct_issues_jira:
-        ct_v=int(ci['fields'].get('customfield_11566') or 0)
+        ct_v=num(ci['fields'].get('customfield_11566'), ci['key']+' 11566')
         if ct_v>0: ct_map_jira[ci['key']]=ct_v; jira_data[ci['key']]['ct']=ct_v if ci['key'] in jira_data else ct_v
     for mk_z in list(jira_data.keys()):
         if mk_z not in ct_map_jira: jira_data[mk_z].setdefault('ct',0)
