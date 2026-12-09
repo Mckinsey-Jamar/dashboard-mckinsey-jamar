@@ -50,6 +50,8 @@ def main():
         # Post-venta adicional
         "ISMC":"MO-55",
         # Crédito — Cartera y Cobranza (planes sin vinculo Polaris en Jira; asociados por nombre, confirmado por Mela)
+        "FESLPDP":"MO-105","RYODGC":"MO-104",
+        # Crédito — Cartera y Cobranza (planes sin vinculo Polaris en Jira; asociados por nombre, confirmado por Mela)
         # Crédito — E2E
         "IEPRFEEFDC":"MO-54","ICD":"MO-56",
         # Crédito — Modelo Riesgos
@@ -92,7 +94,7 @@ def main():
         "IM":28,"OP":48,"TLGDL":12,"EEMOC":10,"SF":47,"EODV":42,"ISMC":3,
         "IEPRFEEFDC":70,"ICD":34,"CODCEYBM":9,"IPDPCDAR":50,"IPDPCDBR":54,
         "PTMZR":12,"RF1D":9,"PROP":22,"MDCB":9,
-        "LEANW":0,"LEANWPA":0,"MXAT":0,"MDOOMC":0,"EDP":0,
+        "LEANW":0,"LEANWPA":0,"MXAT":0,"MDOOMC":0,"EDP":0,"FESLPDP":0,"RYODGC":0,
     }
     # Normalizar nombres de frente/subfrente que llegan de Jira
     # para que coincidan con los nombres en SF_ORDER del dashboard
