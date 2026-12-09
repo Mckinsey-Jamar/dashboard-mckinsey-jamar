@@ -10,6 +10,10 @@ concurrency:
   group: dashboard-update
   cancel-in-progress: false  # una corrida en curso NO se cancela; las nuevas esperan en fila (sin solaparse)
 
+permissions:
+  contents: write      # el script guarda index.html con el token del propio workflow
+  actions: write       # para lanzar el despliegue de Pages despues de guardar
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -27,8 +31,13 @@ jobs:
         env:
           JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
           JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
-          GH_PAT:     ${{ secrets.GH_PAT }}
+          GH_PAT:     ${{ github.token }}
         run: python update_dashboard.py
+
+      - name: Publicar en GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main -R ${{ github.repository }}
 
       - name: Notificar resultado
         if: always()
