@@ -110,6 +110,17 @@ def main():
     def norm_sf(v): return SF_NORMALIZE.get(v, v)
     def norm_fr(v): return v  # frente generalmente viene bien
 
+    def l3_date(v):
+        """customfield_11091 ahora es 'Fecha L3' (rango de fechas serializado). Devuelve 'YYYY-MM-DD' o ''."""
+        if not v: return ""
+        try:
+            if isinstance(v,str): v=json.loads(v)
+            if isinstance(v,dict): v=v.get("start") or v.get("end") or ""
+        except Exception:
+            pass
+        v=str(v or "")
+        return v[:10] if re.match(r"^\d{4}-\d{2}-\d{2}",v) else ""
+
     def num(v, ctx=""):
         """Convierte valores de campos numericos de Jira a int sin romper la sincronizacion
         (un campo puede traer texto/JSON, p.ej. un rango de fechas, si alguien lo edita mal)."""
@@ -328,7 +339,8 @@ def main():
         jira_data[key] = {
             "frente":frente,"subfrente":subfrente,"summary":clean(SUMMARY_OVERRIDE.get(key,summary)),
             "rec": num(f.get("customfield_11094"), key+" 11094"),  # KPI impacto en USD (customfield_11094) — NO convertir a COP
-            "ot":  num(f.get("customfield_11091"), key+" 11091") if frente != "Crédito" else 0,  # OT solo para Operaciones
+            "ot":  0,  # customfield_11091 ahora es "Fecha L3" (fecha), ya no es OT numérico
+            "l3":  l3_date(f.get("customfield_11091")),
             "ct": 0,
             "status":st,"owner":clean(owner),"pais":pais,"sw":sw,"cat":clean(cat)
         }
@@ -349,8 +361,8 @@ def main():
         real_fields=jira_get(mk_rec, ['customfield_11094','customfield_11091'])
         if real_fields:
             r_rec=num(real_fields.get('customfield_11094'), mk_rec+' 11094')
-            r_ot =num(real_fields.get('customfield_11091'), mk_rec+' 11091')
-            if jira_data[mk_rec].get('frente')=='Crédito': r_ot=0
+            r_ot =0
+            jira_data[mk_rec]['l3']=l3_date(real_fields.get('customfield_11091'))
             jira_data[mk_rec]['rec']=r_rec
             jira_data[mk_rec]['ot']=r_ot
             if r_rec>0: rec_count+=1; rec_total+=r_rec
@@ -759,7 +771,7 @@ def main():
             _nuevas.append("{key:'"+mk+"',frente:'"+_esc(vals["frente"])+"',subfrente:'"+_esc(vals["subfrente"])
                 +"',summary:'"+_esc(vals["summary"])+"',status:'"+_esc(vals["status"])+"',cat:'"+_esc(vals.get("cat",""))
                 +"',owner:'"+_esc(vals["owner"])+"',pais:'"+_esc(vals["pais"])+"',rec:"+str(vals["rec"])+",ot:"+str(vals["ot"])
-                +",ct:"+str(vals.get("ct",0))+",url:'https://hubdigitaljamar.atlassian.net/browse/"+mk+"',sw:'"+_esc(vals["sw"])+"',tasks:null}")
+                +",ct:"+str(vals.get("ct",0))+",l3:'"+vals.get("l3","")+"',url:'https://hubdigitaljamar.atlassian.net/browse/"+mk+"',sw:'"+_esc(vals["sw"])+"',tasks:null}")
             print("  NUEVA iniciativa insertada en DATA: "+mk)
         if _nuevas:
             _pre=html[:_de].rstrip()
@@ -800,6 +812,14 @@ def main():
                    lambda m,v=rec_v: m.group(1)+v,html,count=1)
         html=re.sub(r"(key:'"+re.escape(mk)+r"'[^}]*?,ot:)\d+",
                    lambda m,v=ot_v: m.group(1)+v,html,count=1)
+        # Fecha L3 (customfield_11091): insertar o actualizar l3:'YYYY-MM-DD' en la fila
+        l3_v=vals.get('l3','') or ''
+        if re.search(r"key:'"+re.escape(mk)+r"'[^\n]*?,l3:'[^']*'",html):
+            html=re.sub(r"(key:'"+re.escape(mk)+r"'[^\n]*?,l3:')[^']*'",
+                        lambda m,v=l3_v: m.group(1)+v+"'",html,count=1)
+        else:
+            html=re.sub(r"(key:'"+re.escape(mk)+r"'[^\n]*?),url:'",
+                        lambda m,v=l3_v: m.group(1)+",l3:'"+v+"',url:'",html,count=1)
         # Capital de Trabajo: agregar ct si no existe, o actualizar si ya existe
         # Capital de Trabajo: ct entre ot y url en DATA
         ct_v_=str(jira_data[mk].get('ct',0) or 0)

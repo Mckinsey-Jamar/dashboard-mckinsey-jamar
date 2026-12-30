@@ -3250,6 +3250,11 @@ function renderPlanCards(filtered) {
 /* ── ACCORDION TABLE ── */
 const ACC_STATE = {};  // sfKey -> open/closed
 
+function fmtL3(iso){
+  var m=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  var p=String(iso||'').split('-'); if(p.length<3) return iso||'';
+  return parseInt(p[2],10)+' '+m[parseInt(p[1],10)-1]+' '+p[0];
+}
 function renderTable(data) {
   document.getElementById('tbl-count').textContent = data.length + ' de ' + DATA.length + ' iniciativas';
   const FRENTES = ['Operaciones','Crédito'];
@@ -3296,7 +3301,14 @@ function renderTable(data) {
         +'<th class="num">Rec.</th><th class="num">OT</th><th class="num" style="color:#1565C0;">CT</th><th>Actividades</th>'
         +'</tr></thead><tbody>';
 
-      sfItems.sort(function(a,b){return a.summary.localeCompare(b.summary,'es',{numeric:true});}).forEach(function(d){
+      sfItems.sort(function(a,b){
+        // Cartera y Cobranza: ordenadas por Fecha L3 (más antigua primero); sin fecha al final
+        if(sf==='Cartera y Cobranza'){
+          var la=a.l3||'9999-99-99', lb=b.l3||'9999-99-99';
+          if(la!==lb) return la<lb?-1:1;
+        }
+        return a.summary.localeCompare(b.summary,'es',{numeric:true});
+      }).forEach(function(d){
         var stBadge = stageBadgeClass(d.status);
         var ctBadge = catBadgeClass(d.cat);
         var swInfo  = d.sw ? SW_PROJECTS[d.sw] : null;
@@ -3371,7 +3383,7 @@ function renderTable(data) {
 
         html += '<tr>'
           +'<td><a href="'+d.url+'" target="_blank" style="color:var(--op);font-weight:700;font-size:11px;">'+d.key+'</a></td>'
-          +'<td>'+d.summary+'</td>'
+          +'<td>'+d.summary+(d.l3?'<div style="font-size:9.5px;color:#3F95A0;margin-top:2px;">L3: '+fmtL3(d.l3)+'</div>':'')+'</td>'
           +'<td><span class="badge '+stBadge+'">'+d.status+'</span></td>'
           +'<td><span class="badge '+ctBadge+'">'+(d.cat||'Sin categoría')+'</span></td>'
           +'<td style="font-size:11px;">'+d.owner+'</td>'
