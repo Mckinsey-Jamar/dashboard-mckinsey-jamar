@@ -386,6 +386,41 @@ def main():
     all_sw_set = set(list(KNOWN_TOTALS.keys()) + [v["sw"] for v in jira_data.values() if v["sw"]])
     ALL_SW_DYN = ",".join(all_sw_set)
     
+    # ── ÁMBITO POR ÉPICA ─────────────────────────────────────────────────────────
+    # Algunos proyectos de plan (p.ej. TJ) son un espacio compartido con muchas épicas.
+    # Para esas iniciativas solo se cuentan las tareas que cuelgan de SU épica
+    # (hijos y subtareas), no todo el proyecto.
+    EPIC_SCOPE_DEF = {"TJ": "TJ-1416"}   # TJ → MO-139 "Contact IA" = épica TJ-1416 "Contacto IA"
+    EPIC_SCOPE = {}
+    _jira_all_raw = jira_all
+    for _pj,_epic in EPIC_SCOPE_DEF.items():
+        if _pj not in all_sw_set: continue
+        _scope=set(); _level=[_epic]
+        for _depth in range(4):
+            _next=[]
+            for _i in range(0,len(_level),150):
+                _chunk=_level[_i:_i+150]
+                _jql="parent in ("+",".join(_chunk)+")"
+                for _it in _jira_all_raw(_jql,["summary"],100,10):
+                    if _it["key"] not in _scope:
+                        _scope.add(_it["key"]); _next.append(_it["key"])
+            if not _next: break
+            _level=_next
+        if _scope:
+            EPIC_SCOPE[_pj]=_scope
+            print("  Ámbito "+_pj+": solo épica "+_epic+" → "+str(len(_scope))+" issues (hijos + subtareas)")
+        else:
+            print("  AVISO: ámbito de épica "+_epic+" vacío — se usa todo el proyecto "+_pj)
+    def _fuera_de_ambito(it):
+        k=it.get("key","")
+        pj=k.split("-")[0]
+        return pj in EPIC_SCOPE and k not in EPIC_SCOPE[pj]
+    def jira_all(jql, fields=None, per_page=100, max_pages=8):
+        return [i for i in _jira_all_raw(jql,fields,per_page,max_pages) if not _fuera_de_ambito(i)]
+    _jira_post_raw = jira_post
+    def jira_post(jql, fields=None, max_results=100):
+        return [i for i in _jira_post_raw(jql,fields,max_results) if not _fuera_de_ambito(i)]
+
     # Query A: no-done CON fecha
     nd_fecha=jira_all(
         "project in ("+ALL_SW_DYN+") AND due >= '2020-01-01' AND statusCategory != Done AND resolution = Unresolved "
